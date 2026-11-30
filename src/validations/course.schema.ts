@@ -5,6 +5,12 @@
 
 import { z } from 'zod';
 
+const safeHttpsUrl = z
+  .string()
+  .trim()
+  .url('Enter a valid HTTPS URL')
+  .refine((val) => val.startsWith('https://') || val.startsWith('http://localhost'), 'URL must use https://');
+
 export const deliveryModeSchema = z.enum(['TEAMS_ONLY', 'RECORDED_AND_LIVE']);
 
 export const createCourseSchema = z.object({
@@ -13,7 +19,7 @@ export const createCourseSchema = z.object({
   deliveryMode: deliveryModeSchema.default('RECORDED_AND_LIVE'),
   priceInr: z.coerce.number().int().min(0, 'Price cannot be negative').max(500000).default(0),
   description: z.string().trim().min(10, 'Description must be at least 10 characters').max(5000),
-  thumbnailUrl: z.string().url().nullable().optional(),
+  thumbnailUrl: safeHttpsUrl.nullable().optional().or(z.literal('')).transform((v) => v || null),
   passingScorePct: z.coerce.number().int().min(10).max(100).default(70),
   requiredCompletionPct: z.coerce.number().int().min(0).max(100).default(100),
   moduleCount: z.coerce.number().int().min(1).max(20).default(3)
@@ -25,7 +31,7 @@ export const updateCourseSchema = z.object({
   deliveryMode: deliveryModeSchema.optional(),
   priceInr: z.coerce.number().int().min(0).max(500000).optional(),
   description: z.string().trim().min(10).max(5000).optional(),
-  thumbnailUrl: z.string().url().nullable().optional(),
+  thumbnailUrl: safeHttpsUrl.nullable().optional().or(z.literal('')).transform((v) => (v === '' ? null : v)),
   passingScorePct: z.coerce.number().int().min(10).max(100).optional(),
   requiredCompletionPct: z.coerce.number().int().min(0).max(100).optional(),
   isPublished: z.boolean().optional()

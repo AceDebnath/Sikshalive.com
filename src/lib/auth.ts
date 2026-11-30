@@ -16,9 +16,15 @@ export const SESSION_COOKIE_NAME = 'sikshalive_session';
 const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days
 
 function getJwtSecretBytes(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || 'dev-only-sikshalive-jwt-secret-change-in-production-2026';
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    if (!secret || secret.length < 32 || secret.startsWith('dev-only')) {
+      throw new Error('JWT_SECRET must be set to a strong >=32-character secret in production.');
+    }
+  }
+  return new TextEncoder().encode(
+    secret || 'dev-only-sikshalive-jwt-secret-change-in-production-2026'
+  );
 }
 
 export async function hashPassword(plain: string): Promise<string> {

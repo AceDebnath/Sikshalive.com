@@ -72,7 +72,7 @@ export function slugifyTitle(title: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
-  const suffix = crypto.randomBytes(2).toString('hex');
+  const suffix = crypto.randomBytes(3).toString('hex');
   return `${base || 'course'}-${suffix}`;
 }
 

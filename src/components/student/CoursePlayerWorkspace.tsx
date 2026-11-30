@@ -102,7 +102,7 @@ export function CoursePlayerWorkspace({
       else nextSet.delete(activeLessonId);
       setCompletedIds(nextSet);
       setProgressPct(json.data.progressPct);
-      if (json.data.quizUnlocked) setQuizUnlocked(true);
+      setQuizUnlocked(initialData.isAdminPreview || Boolean(json.data.quizUnlocked));
       showToast(nextState ? 'Marked as completed!' : 'Marked incomplete', 'success');
     } finally {
       setToggling(false);

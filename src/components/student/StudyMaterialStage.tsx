@@ -28,7 +28,12 @@ export function StudyMaterialStage({
       showToast(json.error?.message ?? 'Download failed', 'error');
       return;
     }
-    window.open(json.data.material.fileUrl, '_blank', 'noopener,noreferrer');
+    const targetUrl = String(json.data.material.fileUrl ?? '');
+    if (!targetUrl.startsWith('https://') && !targetUrl.startsWith('http://localhost')) {
+      showToast('Blocked unsafe download URL.', 'error');
+      return;
+    }
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   }
 
   return (

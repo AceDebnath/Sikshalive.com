@@ -18,9 +18,15 @@ export const reorderModulesSchema = z.object({
   orderedModuleIds: z.array(z.string().min(1)).min(1)
 });
 
+const safeHttpsUrl = z
+  .string()
+  .trim()
+  .url('Enter a valid HTTPS URL')
+  .refine((val) => val.startsWith('https://') || val.startsWith('http://localhost'), 'URL must use https://');
+
 export const materialInputSchema = z.object({
   fileName: z.string().trim().min(1).max(255),
-  fileUrl: z.string().url(),
+  fileUrl: safeHttpsUrl,
   fileSizeBytes: z.coerce.number().int().min(1),
   mimeType: z.string().min(3).max(100)
 });
@@ -31,7 +37,7 @@ export const createLessonSchema = z.object({
   contentMarkdown: z.string().max(20000).nullable().optional(),
   youtubeVideoId: z.string().trim().max(300).nullable().optional(),
   videoDurationSec: z.coerce.number().int().min(0).nullable().optional(),
-  teamsJoinUrl: z.string().trim().url().nullable().optional().or(z.literal('')),
+  teamsJoinUrl: safeHttpsUrl.nullable().optional().or(z.literal('')),
   teamsSessionAt: z.string().datetime().nullable().optional(),
   materials: z.array(materialInputSchema).optional()
 });

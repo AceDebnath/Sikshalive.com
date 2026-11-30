@@ -55,7 +55,7 @@ export function S3MaterialUploader({
 
       const putRes = await fetch(presignJson.data.uploadUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': file.type },
+        headers: presignJson.data.uploadHeaders ?? { 'Content-Type': file.type },
         body: file
       });
       if (!putRes.ok) {

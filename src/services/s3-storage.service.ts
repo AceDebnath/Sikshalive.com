@@ -14,6 +14,7 @@ export interface PresignedUploadResult {
   uploadUrl: string;
   publicUrl: string;
   objectKey: string;
+  uploadHeaders: Record<string, string>;
 }
 
 export async function createS3PresignedPutUrl(params: {
@@ -42,23 +43,31 @@ export async function createS3PresignedPutUrl(params: {
 
   const client = new S3Client({
     region,
-    credentials: { accessKeyId, secretAccessKey }
+    credentials: { accessKeyId, secretAccessKey },
+    // Prevent AWS SDK v3 from injecting CRC32 checksum query params that break browser Form/File PUTs.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED'
   });
+
+  const contentDisposition =
+    params.contentType === 'application/pdf' ? `attachment; filename="${safeName}"` : undefined;
 
   const command = new PutObjectCommand({
     Bucket: bucket,
     Key: objectKey,
     ContentType: params.contentType,
-    ContentLength: params.fileSize,
     // Security rule: Force download for PDFs to prevent inline XSS execution in browser context.
-    ContentDisposition:
-      params.contentType === 'application/pdf' ? `attachment; filename="${safeName}"` : undefined
+    ContentDisposition: contentDisposition
   });
 
   const uploadUrl = await getSignedUrl(client, command, { expiresIn: 300 });
+  const uploadHeaders: Record<string, string> = {
+    'Content-Type': params.contentType,
+    ...(contentDisposition ? { 'Content-Disposition': contentDisposition } : {})
+  };
   const publicUrl = cloudfrontBase
     ? `${cloudfrontBase}/${objectKey}`
     : `https://${bucket}.s3.${region}.amazonaws.com/${objectKey}`;
 
-  return { uploadUrl, publicUrl, objectKey };
+  return { uploadUrl, publicUrl, objectKey, uploadHeaders };
 }

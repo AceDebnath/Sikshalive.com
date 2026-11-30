@@ -21,9 +21,17 @@ export function JoinTeamsButton({
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
 
+  function openSafeUrl(url: string) {
+    if (!url.startsWith('https://')) {
+      showToast('Invalid meeting link protocol.', 'error');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
   async function handleJoin() {
     if (directUrl) {
-      window.open(directUrl, '_blank', 'noopener,noreferrer');
+      openSafeUrl(directUrl);
       return;
     }
     setLoading(true);
@@ -34,7 +42,7 @@ export function JoinTeamsButton({
         showToast(json.error?.message ?? 'Unable to load Microsoft Teams link', 'error');
         return;
       }
-      window.open(json.data.teamsMeetingUrl, '_blank', 'noopener,noreferrer');
+      openSafeUrl(json.data.teamsMeetingUrl);
     } finally {
       setLoading(false);
     }

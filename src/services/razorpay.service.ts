@@ -114,6 +114,18 @@ export async function verifyRazorpayCheckoutPayment(
     throw new AppError('Payment signature verification failed.', 400, 'INVALID_PAYMENT_SIGNATURE');
   }
 
+  if (payment.status === 'PAID') {
+    const existingEnrollment = await prisma.enrollment.upsert({
+      where: { userId_courseId: { userId: session.userId, courseId } },
+      update: {},
+      create: { userId: session.userId, courseId, progressPct: 0 }
+    });
+    return {
+      enrollment: existingEnrollment,
+      paymentId: payment.razorpayPaymentId ?? input.razorpay_payment_id
+    };
+  }
+
   const enrollment = await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },

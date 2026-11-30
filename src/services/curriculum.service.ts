@@ -243,8 +243,8 @@ export async function reorderLessonsAcrossModules(targetModuleId: string, ordere
 
   await prisma.$transaction(
     orderedLessonIds.map((id, index) =>
-      prisma.lessonItem.update({
-        where: { id },
+      prisma.lessonItem.updateMany({
+        where: { id, module: { courseId: mod.courseId } },
         data: { moduleId: targetModuleId, orderIndex: index }
       })
     )

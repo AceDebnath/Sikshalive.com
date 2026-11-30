@@ -10,9 +10,15 @@ import { jwtVerify } from 'jose';
 const SESSION_COOKIE_NAME = 'sikshalive_session';
 
 function getSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || 'dev-only-sikshalive-jwt-secret-change-in-production-2026';
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    if (!secret || secret.length < 32 || secret.startsWith('dev-only')) {
+      throw new Error('JWT_SECRET must be configured in production.');
+    }
+  }
+  return new TextEncoder().encode(
+    secret || 'dev-only-sikshalive-jwt-secret-change-in-production-2026'
+  );
 }
 
 export async function middleware(request: NextRequest) {
