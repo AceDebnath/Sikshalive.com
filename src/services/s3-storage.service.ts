@@ -23,15 +23,15 @@ export async function createS3PresignedPutUrl(params: {
   fileSize: number;
   folder: 'thumbnails' | 'materials';
 }): Promise<PresignedUploadResult> {
-  const bucket = process.env.AWS_S3_BUCKET_NAME;
-  const region = process.env.AWS_REGION || 'ap-south-1';
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const bucket = process.env.S3_BUCKET_NAME || process.env.AWS_S3_BUCKET_NAME;
+  const region = process.env.S3_REGION || process.env.AWS_REGION || 'ap-south-1';
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY;
   const cloudfrontBase = (process.env.NEXT_PUBLIC_CLOUDFRONT_URL || '').replace(/\/+$/, '');
 
   if (!bucket || !accessKeyId || !secretAccessKey) {
     throw new AppError(
-      'AWS S3 credentials are not configured in .env (AWS_S3_BUCKET_NAME / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).',
+      'S3 storage credentials are not configured (S3_BUCKET_NAME / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY).',
       503,
       'AWS_S3_NOT_CONFIGURED'
     );
