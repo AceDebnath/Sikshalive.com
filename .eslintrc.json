@@ -1,0 +1,30 @@
+{
+  "extends": ["next/core-web-vitals", "plugin:@typescript-eslint/recommended"],
+  "parser": "@typescript-eslint/parser",
+  "plugins": ["@typescript-eslint"],
+  "rules": {
+    "@typescript-eslint/no-explicit-any": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/components/**/*.ts", "src/components/**/*.tsx", "src/app/**/*.ts", "src/app/**/*.tsx"],
+      "rules": {
+        "max-lines": ["error", { "max": 250, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": ["src/components/**/*.ts", "src/components/**/*.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "@prisma/client", "message": "React components must never import Prisma directly." },
+              { "name": "@/lib/prisma", "message": "React components must call API routes or receive server props instead of Prisma." }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

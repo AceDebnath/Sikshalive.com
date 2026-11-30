@@ -1,0 +1,64 @@
+/**
+ * @module src/services/s3-storage.service
+ * @description External cloud adapter for AWS S3 Presigned PUT URLs fronted by Amazon CloudFront.
+ * @security Enforces MIME whitelist, 25 MB size cap, and Content-Disposition: attachment for PDFs.
+ * @related src/validations/media.schema.ts, src/app/api/admin/media/s3-presign/route.ts
+ */
+
+import crypto from 'crypto';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { AppError } from '@/lib/api-response';
+
+export interface PresignedUploadResult {
+  uploadUrl: string;
+  publicUrl: string;
+  objectKey: string;
+}
+
+export async function createS3PresignedPutUrl(params: {
+  fileName: string;
+  contentType: string;
+  fileSize: number;
+  folder: 'thumbnails' | 'materials';
+}): Promise<PresignedUploadResult> {
+  const bucket = process.env.AWS_S3_BUCKET_NAME;
+  const region = process.env.AWS_REGION || 'ap-south-1';
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const cloudfrontBase = (process.env.NEXT_PUBLIC_CLOUDFRONT_URL || '').replace(/\/+$/, '');
+
+  if (!bucket || !accessKeyId || !secretAccessKey) {
+    throw new AppError(
+      'AWS S3 credentials are not configured in .env (AWS_S3_BUCKET_NAME / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).',
+      503,
+      'AWS_S3_NOT_CONFIGURED'
+    );
+  }
+
+  const safeName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const uniquePrefix = crypto.randomBytes(6).toString('hex');
+  const objectKey = `${params.folder}/${uniquePrefix}-${safeName}`;
+
+  const client = new S3Client({
+    region,
+    credentials: { accessKeyId, secretAccessKey }
+  });
+
+  const command = new PutObjectCommand({
+    Bucket: bucket,
+    Key: objectKey,
+    ContentType: params.contentType,
+    ContentLength: params.fileSize,
+    // Security rule: Force download for PDFs to prevent inline XSS execution in browser context.
+    ContentDisposition:
+      params.contentType === 'application/pdf' ? `attachment; filename="${safeName}"` : undefined
+  });
+
+  const uploadUrl = await getSignedUrl(client, command, { expiresIn: 300 });
+  const publicUrl = cloudfrontBase
+    ? `${cloudfrontBase}/${objectKey}`
+    : `https://${bucket}.s3.${region}.amazonaws.com/${objectKey}`;
+
+  return { uploadUrl, publicUrl, objectKey };
+}
