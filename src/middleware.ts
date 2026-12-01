@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
 const SESSION_COOKIE_NAME = 'sikshalive_session';
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 function getSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
@@ -21,8 +22,46 @@ function getSecret(): Uint8Array {
   );
 }
 
+function isSameOriginMutation(request: NextRequest): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const expectedHosts = [
+      request.headers.get('x-forwarded-host'),
+      request.headers.get('host'),
+      request.nextUrl.host
+    ]
+      .filter((h): h is string => Boolean(h))
+      .map((h) => h.split(',')[0].trim().toLowerCase());
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    if (appUrl) {
+      try {
+        expectedHosts.push(new URL(appUrl).host.toLowerCase());
+      } catch {
+        // ignore invalid env fallback
+      }
+    }
+    return expectedHosts.includes(originHost);
+  } catch {
+    return false;
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith('/api/') && MUTATING_METHODS.has(request.method)) {
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json(
+        { success: false, error: { code: 'CSRF_ORIGIN_MISMATCH', message: 'Cross-origin mutation blocked.' } },
+        { status: 403 }
+      );
+    }
+    return NextResponse.next();
+  }
+
   const isAdminRoute = pathname.startsWith('/admin');
   const isProtectedStudentRoute =
     pathname.startsWith('/dashboard') ||
@@ -41,7 +80,10 @@ export async function middleware(request: NextRequest) {
   }
 
   try {
-    const { payload } = await jwtVerify(token, getSecret());
+    const { payload } = await jwtVerify(token, getSecret(), {
+      issuer: 'sikshalive',
+      audience: 'sikshalive-web'
+    });
     if (isAdminRoute && payload.role !== 'ADMIN') {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
@@ -54,5 +96,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/learn/:path*', '/certificates/:path*', '/admin/:path*']
+  matcher: ['/dashboard/:path*', '/learn/:path*', '/certificates/:path*', '/admin/:path*', '/api/:path*']
 };

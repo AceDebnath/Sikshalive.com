@@ -80,16 +80,24 @@ async function seedCourse(data: SeedCourseInput): Promise<string> {
 }
 
 async function main(): Promise<void> {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    throw new Error(
+      'Refusing to seed demo accounts in production without ALLOW_PROD_SEED=true. Use `npm run admin:update` to manage production admin credentials.'
+    );
+  }
+
   console.log('Starting SikshaLive dual-mode seed...');
 
-  const adminHash = await bcrypt.hash('Admin@Siksha2026', 12);
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@sikshalive.in').trim().toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@Siksha2026';
+  const adminHash = await bcrypt.hash(adminPassword, 12);
   const studentHash = await bcrypt.hash('Student@Siksha2026', 12);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@sikshalive.in' },
+    where: { email: adminEmail },
     update: {},
     create: {
-      email: 'admin@sikshalive.in',
+      email: adminEmail,
       fullName: 'SikshaLive Admin',
       passwordHash: adminHash,
       role: 'ADMIN'

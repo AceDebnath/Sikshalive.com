@@ -31,6 +31,11 @@ export function assertRateLimit(key: string, maxRequests: number, windowMs = 60_
 }
 
 export function getClientIp(request: Request): string {
+  const cfViewer = request.headers.get('cloudfront-viewer-address');
+  if (cfViewer) {
+    // CloudFront sets viewer address as "ip:port" (IPv4) or "[ipv6]:port"
+    return cfViewer.replace(/^\[([^\]]+)\]:\d+$/, '$1').replace(/:\d+$/, '').trim();
+  }
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0].trim();
   return request.headers.get('x-real-ip') ?? 'unknown';

@@ -180,8 +180,8 @@ export async function submitStudentQuizAttempt(
   const passed = scorePct >= attempt.quiz.course.passingScorePct;
 
   const result = await prisma.$transaction(async (tx) => {
-    const updatedAttempt = await tx.quizAttempt.update({
-      where: { id: attempt.id },
+    const claimed = await tx.quizAttempt.updateMany({
+      where: { id: attempt.id, submittedAt: null },
       data: {
         submittedAt: new Date(),
         scorePct,
@@ -189,6 +189,11 @@ export async function submitStudentQuizAttempt(
         answersJson: answers
       }
     });
+    if (claimed.count === 0) {
+      throw new AppError('This quiz attempt has already been submitted.', 409, 'ALREADY_SUBMITTED');
+    }
+
+    const updatedAttempt = await tx.quizAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
 
     let certificate = await tx.certificate.findUnique({
       where: { userId_courseId: { userId: session.userId, courseId } }

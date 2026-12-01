@@ -25,6 +25,7 @@ export interface SessionUser {
   email: string;
   fullName: string;
   role: UserRole;
+  tokenVersion?: number;
 }
 
 export interface MaterialDto {

@@ -33,7 +33,8 @@ export async function registerStudent(input: {
     userId: user.id,
     email: user.email,
     fullName: user.fullName,
-    role: user.role
+    role: user.role,
+    tokenVersion: user.tokenVersion
   };
 }
 
@@ -54,6 +55,54 @@ export async function authenticateUser(input: {
     userId: user.id,
     email: user.email,
     fullName: user.fullName,
-    role: user.role
+    role: user.role,
+    tokenVersion: user.tokenVersion
+  };
+}
+
+export async function updateAccountCredentials(
+  userId: string,
+  input: {
+    currentPassword: string;
+    newEmail?: string;
+    newFullName?: string;
+    newPassword?: string;
+  }
+): Promise<SessionUser> {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError('User account not found.', 404, 'NOT_FOUND');
+
+  const valid = await verifyPassword(input.currentPassword, user.passwordHash);
+  if (!valid) {
+    throw new AppError('Current password is incorrect.', 401, 'INVALID_CREDENTIALS');
+  }
+
+  if (input.newEmail && input.newEmail !== user.email) {
+    const emailTaken = await prisma.user.findUnique({ where: { email: input.newEmail } });
+    if (emailTaken) {
+      throw new AppError('Another account already uses this email.', 409, 'EMAIL_EXISTS');
+    }
+  }
+
+  const nextPasswordHash = input.newPassword ? await hashPassword(input.newPassword) : undefined;
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      email: input.newEmail ?? undefined,
+      fullName: input.newFullName ?? undefined,
+      passwordHash: nextPasswordHash,
+      // Increment tokenVersion whenever email or password changes to invalidate all other active JWT sessions.
+      tokenVersion: input.newPassword || (input.newEmail && input.newEmail !== user.email)
+        ? { increment: 1 }
+        : undefined
+    }
+  });
+
+  return {
+    userId: updated.id,
+    email: updated.email,
+    fullName: updated.fullName,
+    role: updated.role,
+    tokenVersion: updated.tokenVersion
   };
 }

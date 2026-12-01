@@ -44,6 +44,32 @@ export async function createRazorpayCheckoutOrder(session: SessionUser, courseId
 
   const { keyId, keySecret } = getRazorpayCredentials();
   const amountPaise = course.priceInr * 100;
+
+  // Reuse an open unpaid order created in the last 30 minutes for the same price to prevent order-creation spam.
+  const recentOrderCutoff = new Date(Date.now() - 30 * 60 * 1000);
+  const reusablePayment = await prisma.payment.findFirst({
+    where: {
+      userId: session.userId,
+      courseId: course.id,
+      status: 'CREATED',
+      amountPaise,
+      createdAt: { gte: recentOrderCutoff }
+    },
+    orderBy: { createdAt: 'desc' }
+  });
+
+  if (reusablePayment) {
+    return {
+      orderId: reusablePayment.razorpayOrderId,
+      amountPaise,
+      currency: reusablePayment.currency,
+      keyId,
+      courseTitle: course.title,
+      userEmail: session.email,
+      userName: session.fullName
+    };
+  }
+
   const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
 
   const order = await razorpay.orders.create({
@@ -87,7 +113,7 @@ export async function verifyRazorpayCheckoutPayment(
     razorpay_signature: string;
   }
 ) {
-  const { keySecret } = getRazorpayCredentials();
+  const { keyId, keySecret } = getRazorpayCredentials();
 
   const payment = await prisma.payment.findUnique({
     where: { razorpayOrderId: input.razorpay_order_id }
@@ -107,10 +133,12 @@ export async function verifyRazorpayCheckoutPayment(
     expectedBuf.length === receivedBuf.length && crypto.timingSafeEqual(expectedBuf, receivedBuf);
 
   if (!signatureValid) {
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: { status: 'FAILED' }
-    });
+    if (payment.status === 'CREATED') {
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: 'FAILED' }
+      });
+    }
     throw new AppError('Payment signature verification failed.', 400, 'INVALID_PAYMENT_SIGNATURE');
   }
 
@@ -126,9 +154,25 @@ export async function verifyRazorpayCheckoutPayment(
     };
   }
 
+  // Server-side authoritative verification against Razorpay API (guards amount, currency, and payment status).
+  const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+  const fetchedPayment = await razorpay.payments.fetch(input.razorpay_payment_id);
+  if (
+    fetchedPayment.order_id !== input.razorpay_order_id ||
+    Number(fetchedPayment.amount) !== payment.amountPaise ||
+    fetchedPayment.currency !== payment.currency ||
+    (fetchedPayment.status !== 'captured' && fetchedPayment.status !== 'authorized')
+  ) {
+    throw new AppError(
+      'Payment amount or capture status could not be verified with Razorpay.',
+      400,
+      'PAYMENT_VERIFICATION_MISMATCH'
+    );
+  }
+
   const enrollment = await prisma.$transaction(async (tx) => {
-    await tx.payment.update({
-      where: { id: payment.id },
+    const updated = await tx.payment.updateMany({
+      where: { id: payment.id, status: { not: 'PAID' } },
       data: {
         status: 'PAID',
         razorpayPaymentId: input.razorpay_payment_id,
@@ -136,6 +180,13 @@ export async function verifyRazorpayCheckoutPayment(
         paidAt: new Date()
       }
     });
+    if (updated.count === 0) {
+      return tx.enrollment.upsert({
+        where: { userId_courseId: { userId: session.userId, courseId } },
+        update: {},
+        create: { userId: session.userId, courseId, progressPct: 0 }
+      });
+    }
 
     return tx.enrollment.upsert({
       where: { userId_courseId: { userId: session.userId, courseId } },

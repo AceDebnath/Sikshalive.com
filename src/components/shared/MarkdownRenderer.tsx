@@ -6,11 +6,24 @@
 
 import ReactMarkdown from 'react-markdown';
 
+function safeMarkdownUrl(url: string): string {
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('mailto:') ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed;
+  }
+  return '#';
+}
+
 export function MarkdownRenderer({ content }: { content: string | null | undefined }) {
   if (!content) return null;
   return (
     <div className="prose prose-slate max-w-none prose-headings:text-indigo-950 prose-a:text-indigo-600">
-      <ReactMarkdown>{content}</ReactMarkdown>
+      <ReactMarkdown urlTransform={safeMarkdownUrl}>{content}</ReactMarkdown>
     </div>
   );
 }

@@ -38,6 +38,7 @@ model User {
   passwordHash String
   fullName     String
   role         Role             @default(STUDENT)
+  tokenVersion Int              @default(0)
   createdAt    DateTime         @default(now())
 
   enrollments    Enrollment[]
