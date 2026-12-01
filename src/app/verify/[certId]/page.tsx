@@ -11,10 +11,11 @@ import { getSessionUser } from '@/lib/auth';
 import { Navbar } from '@/components/shared/Navbar';
 import { DeliveryModeBadge } from '@/components/shared/DeliveryModeBadge';
 
-export default async function VerifyCertificatePage({ params }: { params: { certId: string } }) {
+export default async function VerifyCertificatePage({ params }: { params: Promise<{ certId: string }> }) {
+  const { certId } = await params;
   const [session, cert] = await Promise.all([
     getSessionUser(),
-    verifyPublicCertificate(params.certId)
+    verifyPublicCertificate(certId)
   ]);
 
   return (
@@ -75,7 +76,7 @@ export default async function VerifyCertificatePage({ params }: { params: { cert
             <ShieldAlert className="mx-auto h-12 w-12 text-red-600" />
             <h1 className="mt-4 text-2xl font-bold text-slate-900">Certificate Not Found</h1>
             <p className="mt-2 text-sm text-slate-600">
-              No verified SikshaLive credential matches ID <span className="font-mono font-semibold">{params.certId}</span>.
+              No verified SikshaLive credential matches ID <span className="font-mono font-semibold">{certId}</span>.
               It may have been mistyped or revoked.
             </p>
             <Link

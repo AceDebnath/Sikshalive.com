@@ -9,11 +9,12 @@ import { updateLessonItem, deleteLessonItem } from '@/services/curriculum.servic
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** PATCH /api/admin/lessons/[lessonId] | Admin Only */
-export async function PATCH(request: Request, { params }: { params: { lessonId: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ lessonId: string }> }) {
   try {
     await requireAdmin();
+    const { lessonId } = await params;
     const body = updateLessonSchema.parse(await request.json());
-    const lesson = await updateLessonItem(params.lessonId, body);
+    const lesson = await updateLessonItem(lessonId, body);
     return ok({ lesson });
   } catch (err) {
     return handleApiError(err);
@@ -21,10 +22,11 @@ export async function PATCH(request: Request, { params }: { params: { lessonId: 
 }
 
 /** DELETE /api/admin/lessons/[lessonId] | Admin Only */
-export async function DELETE(_request: Request, { params }: { params: { lessonId: string } }) {
+export async function DELETE(_request: Request, { params }: { params: Promise<{ lessonId: string }> }) {
   try {
     await requireAdmin();
-    const result = await deleteLessonItem(params.lessonId);
+    const { lessonId } = await params;
+    const result = await deleteLessonItem(lessonId);
     return ok(result);
   } catch (err) {
     return handleApiError(err);

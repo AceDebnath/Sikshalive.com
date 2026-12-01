@@ -8,10 +8,10 @@ import { createRazorpayCheckoutOrder } from '@/services/razorpay.service';
 import { created, handleApiError } from '@/lib/api-response';
 
 /** POST /api/courses/[courseId]/checkout/order | Authenticated Student | 201, 400, 401, 404, 409, 503 */
-export async function POST(_request: Request, { params }: { params: { courseId: string } }) {
+export async function POST(_request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
-    const session = await requireUser();
-    const order = await createRazorpayCheckoutOrder(session, params.courseId);
+    const [session, { courseId }] = await Promise.all([requireUser(), params]);
+    const order = await createRazorpayCheckoutOrder(session, courseId);
     return created({ order });
   } catch (err) {
     return handleApiError(err);

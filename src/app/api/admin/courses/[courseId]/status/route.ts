@@ -9,11 +9,12 @@ import { toggleCoursePublishStatus } from '@/services/course.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** PATCH /api/admin/courses/[courseId]/status | Admin Only | Body: { isPublished: boolean } */
-export async function PATCH(request: Request, { params }: { params: { courseId: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
     await requireAdmin();
+    const { courseId } = await params;
     const body = publishStatusSchema.parse(await request.json());
-    const course = await toggleCoursePublishStatus(params.courseId, body.isPublished);
+    const course = await toggleCoursePublishStatus(courseId, body.isPublished);
     return ok({ course });
   } catch (err) {
     return handleApiError(err);

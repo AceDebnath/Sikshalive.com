@@ -11,12 +11,13 @@ import { ok, handleApiError } from '@/lib/api-response';
 /** PATCH /api/admin/courses/[courseId]/modules/[moduleId] | Admin Only */
 export async function PATCH(
   request: Request,
-  { params }: { params: { courseId: string; moduleId: string } }
+  { params }: { params: Promise<{ courseId: string; moduleId: string }> }
 ) {
   try {
     await requireAdmin();
+    const { courseId, moduleId } = await params;
     const body = updateModuleSchema.parse(await request.json());
-    const mod = await updateModule(params.courseId, params.moduleId, body);
+    const mod = await updateModule(courseId, moduleId, body);
     return ok({ module: mod });
   } catch (err) {
     return handleApiError(err);
@@ -26,11 +27,12 @@ export async function PATCH(
 /** DELETE /api/admin/courses/[courseId]/modules/[moduleId] | Admin Only */
 export async function DELETE(
   _request: Request,
-  { params }: { params: { courseId: string; moduleId: string } }
+  { params }: { params: Promise<{ courseId: string; moduleId: string }> }
 ) {
   try {
     await requireAdmin();
-    const result = await deleteModuleAndNormalize(params.courseId, params.moduleId);
+    const { courseId, moduleId } = await params;
+    const result = await deleteModuleAndNormalize(courseId, moduleId);
     return ok(result);
   } catch (err) {
     return handleApiError(err);

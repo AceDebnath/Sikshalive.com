@@ -9,11 +9,12 @@ import { addLessonToModule } from '@/services/curriculum.service';
 import { created, handleApiError } from '@/lib/api-response';
 
 /** POST /api/admin/modules/[moduleId]/lessons | Admin Only */
-export async function POST(request: Request, { params }: { params: { moduleId: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ moduleId: string }> }) {
   try {
     await requireAdmin();
+    const { moduleId } = await params;
     const body = createLessonSchema.parse(await request.json());
-    const lesson = await addLessonToModule(params.moduleId, body);
+    const lesson = await addLessonToModule(moduleId, body);
     return created({ lesson });
   } catch (err) {
     return handleApiError(err);

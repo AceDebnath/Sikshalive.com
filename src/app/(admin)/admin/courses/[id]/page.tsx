@@ -9,10 +9,11 @@ import { getAdminCourseStudioGraph } from '@/services/course.service';
 import { StudioWorkspace } from '@/components/admin/studio/StudioWorkspace';
 import type { CourseStudioDto } from '@/types/domain';
 
-export default async function AdminCourseStudioPage({ params }: { params: { id: string } }) {
+export default async function AdminCourseStudioPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let raw;
   try {
-    raw = await getAdminCourseStudioGraph(params.id);
+    raw = await getAdminCourseStudioGraph(id);
   } catch {
     notFound();
   }

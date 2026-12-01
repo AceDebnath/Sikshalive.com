@@ -8,6 +8,6 @@ import { ok } from '@/lib/api-response';
 
 /** POST /api/auth/logout | Authenticated | Clears session cookie | 200 */
 export async function POST() {
-  clearSessionCookie();
+  await clearSessionCookie();
   return ok({ loggedOut: true });
 }

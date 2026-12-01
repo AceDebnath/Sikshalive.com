@@ -9,11 +9,12 @@ import { reorderModules } from '@/services/curriculum.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** PATCH /api/admin/courses/[courseId]/modules/reorder | Admin Only | Body: { orderedModuleIds } */
-export async function PATCH(request: Request, { params }: { params: { courseId: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
     await requireAdmin();
+    const { courseId } = await params;
     const body = reorderModulesSchema.parse(await request.json());
-    const result = await reorderModules(params.courseId, body.orderedModuleIds);
+    const result = await reorderModules(courseId, body.orderedModuleIds);
     return ok(result);
   } catch (err) {
     return handleApiError(err);

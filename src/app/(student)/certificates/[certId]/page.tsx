@@ -8,13 +8,14 @@ import { getSessionUser } from '@/lib/auth';
 import { getCertificateForViewer } from '@/services/certificate.service';
 import { PrintableCertificate } from '@/components/student/PrintableCertificate';
 
-export default async function CertificateViewerPage({ params }: { params: { certId: string } }) {
+export default async function CertificateViewerPage({ params }: { params: Promise<{ certId: string }> }) {
+  const { certId } = await params;
   const session = await getSessionUser();
   if (!session) redirect('/login');
 
   let cert;
   try {
-    cert = await getCertificateForViewer(params.certId, session);
+    cert = await getCertificateForViewer(certId, session);
   } catch {
     notFound();
   }

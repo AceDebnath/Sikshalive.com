@@ -8,10 +8,10 @@ import { getProtectedTeamsLink } from '@/services/learning.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** GET /api/courses/[courseId]/teams-link | Enrolled Student | 200, 401, 403, 404 */
-export async function GET(_request: Request, { params }: { params: { courseId: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
-    const session = await requireUser();
-    const data = await getProtectedTeamsLink(session, params.courseId);
+    const [session, { courseId }] = await Promise.all([requireUser(), params]);
+    const data = await getProtectedTeamsLink(session, courseId);
     return ok(data);
   } catch (err) {
     return handleApiError(err);

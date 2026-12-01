@@ -9,10 +9,10 @@ import { getCourseBySlug } from '@/services/course.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** GET /api/courses/slug/[slug] | Public / Optional Auth | 200, 404 */
-export async function GET(_request: Request, { params }: { params: { slug: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
-    const session = await getSessionUser();
-    const course = await getCourseBySlug(params.slug, session);
+    const [{ slug }, session] = await Promise.all([params, getSessionUser()]);
+    const course = await getCourseBySlug(slug, session);
     return ok({ course });
   } catch (err) {
     return handleApiError(err);

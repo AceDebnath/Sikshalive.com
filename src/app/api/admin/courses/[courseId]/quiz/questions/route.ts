@@ -19,11 +19,12 @@ import {
 import { ok, created, handleApiError } from '@/lib/api-response';
 
 /** POST /api/admin/courses/[courseId]/quiz/questions | Admin Only | Adds a new MCQ question */
-export async function POST(request: Request, { params }: { params: { courseId: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
     await requireAdmin();
+    const { courseId } = await params;
     const body = createQuestionSchema.parse(await request.json());
-    const question = await addQuizQuestion(params.courseId, body);
+    const question = await addQuizQuestion(courseId, body);
     return created({ question });
   } catch (err) {
     return handleApiError(err);
@@ -31,18 +32,19 @@ export async function POST(request: Request, { params }: { params: { courseId: s
 }
 
 /** PATCH /api/admin/courses/[courseId]/quiz/questions | Admin Only | Updates quiz settings OR a question */
-export async function PATCH(request: Request, { params }: { params: { courseId: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
     await requireAdmin();
+    const { courseId } = await params;
     const raw = (await request.json()) as Record<string, unknown>;
     if ('questionId' in raw) {
       const parsed = updateQuestionSchema.parse(raw);
       const { questionId, ...rest } = parsed;
-      const question = await updateQuizQuestion(params.courseId, questionId, rest);
+      const question = await updateQuizQuestion(courseId, questionId, rest);
       return ok({ question });
     }
     const settings = quizSettingsSchema.parse(raw);
-    const quiz = await upsertQuizSettings(params.courseId, settings);
+    const quiz = await upsertQuizSettings(courseId, settings);
     return ok({ quiz });
   } catch (err) {
     return handleApiError(err);
@@ -50,11 +52,12 @@ export async function PATCH(request: Request, { params }: { params: { courseId: 
 }
 
 /** DELETE /api/admin/courses/[courseId]/quiz/questions | Admin Only | Deletes an MCQ question */
-export async function DELETE(request: Request, { params }: { params: { courseId: string } }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
     await requireAdmin();
+    const { courseId } = await params;
     const body = deleteQuestionSchema.parse(await request.json());
-    const result = await deleteQuizQuestion(params.courseId, body.questionId);
+    const result = await deleteQuizQuestion(courseId, body.questionId);
     return ok(result);
   } catch (err) {
     return handleApiError(err);

@@ -10,11 +10,11 @@ import { ok, handleApiError } from '@/lib/api-response';
 /** GET /api/lessons/[lessonId]/materials/[fileId] | Enrolled Student | 200, 401, 403, 404 */
 export async function GET(
   _request: Request,
-  { params }: { params: { lessonId: string; fileId: string } }
+  { params }: { params: Promise<{ lessonId: string; fileId: string }> }
 ) {
   try {
-    const session = await requireUser();
-    const material = await getProtectedMaterialDownload(session, params.lessonId, params.fileId);
+    const [session, { lessonId, fileId }] = await Promise.all([requireUser(), params]);
+    const material = await getProtectedMaterialDownload(session, lessonId, fileId);
     return ok({ material });
   } catch (err) {
     return handleApiError(err);

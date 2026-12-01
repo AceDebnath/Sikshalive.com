@@ -9,11 +9,11 @@ import { toggleLessonCompletion } from '@/services/learning.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** POST /api/lessons/[lessonId]/complete | Enrolled Student | Body: { completed: boolean } | 200 */
-export async function POST(request: Request, { params }: { params: { lessonId: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ lessonId: string }> }) {
   try {
-    const session = await requireUser();
+    const [session, { lessonId }] = await Promise.all([requireUser(), params]);
     const body = toggleCompleteSchema.parse(await request.json());
-    const result = await toggleLessonCompletion(session, params.lessonId, body.completed);
+    const result = await toggleLessonCompletion(session, lessonId, body.completed);
     return ok(result);
   } catch (err) {
     return handleApiError(err);

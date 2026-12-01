@@ -10,10 +10,10 @@ import { ok, handleApiError } from '@/lib/api-response';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/certificates/[certId] | Student Owner / Admin / Public Code | 200, 403, 404 */
-export async function GET(_request: Request, { params }: { params: { certId: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ certId: string }> }) {
   try {
-    const session = await getSessionUser();
-    const certificate = await getCertificateForViewer(params.certId, session);
+    const [{ certId }, session] = await Promise.all([params, getSessionUser()]);
+    const certificate = await getCertificateForViewer(certId, session);
     return ok({ certificate });
   } catch (err) {
     return handleApiError(err);

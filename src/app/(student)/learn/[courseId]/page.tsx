@@ -13,15 +13,19 @@ export default async function CoursePlayerPage({
   params,
   searchParams
 }: {
-  params: { courseId: string };
-  searchParams: { lesson?: string };
+  params: Promise<{ courseId: string }>;
+  searchParams: Promise<{ lesson?: string }>;
 }) {
-  const session = await getSessionUser();
+  const [{ courseId }, { lesson: requestedLessonId }, session] = await Promise.all([
+    params,
+    searchParams,
+    getSessionUser()
+  ]);
   if (!session) redirect('/login');
 
   let data;
   try {
-    data = await getStudentCoursePlayerData(session, params.courseId);
+    data = await getStudentCoursePlayerData(session, courseId);
   } catch {
     redirect('/dashboard');
   }
@@ -50,7 +54,7 @@ export default async function CoursePlayerPage({
 
   return (
     <CoursePlayerWorkspace
-      requestedLessonId={searchParams.lesson}
+      requestedLessonId={requestedLessonId}
       initialData={{
         course: data.course,
         isAdminPreview: data.isAdminPreview,

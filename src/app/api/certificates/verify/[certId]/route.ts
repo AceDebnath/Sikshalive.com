@@ -8,10 +8,11 @@ import { assertRateLimit, getClientIp } from '@/lib/rate-limit';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** GET /api/certificates/verify/[certId] | Public (30 req/min/IP) | 200, 429 */
-export async function GET(request: Request, { params }: { params: { certId: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ certId: string }> }) {
   try {
     assertRateLimit(`verify:${getClientIp(request)}`, 30, 60_000);
-    const result = await verifyPublicCertificate(params.certId);
+    const { certId } = await params;
+    const result = await verifyPublicCertificate(certId);
     return ok({ valid: Boolean(result), certificate: result });
   } catch (err) {
     return handleApiError(err);

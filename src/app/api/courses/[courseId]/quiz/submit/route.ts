@@ -9,11 +9,11 @@ import { submitStudentQuizAttempt } from '@/services/quiz.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** POST /api/courses/[courseId]/quiz/submit | Enrolled Student | Body: { attemptId, answers } | 200, 400, 409 */
-export async function POST(request: Request, { params }: { params: { courseId: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
-    const session = await requireUser();
+    const [session, { courseId }] = await Promise.all([requireUser(), params]);
     const body = submitQuizSchema.parse(await request.json());
-    const result = await submitStudentQuizAttempt(session, params.courseId, body.attemptId, body.answers);
+    const result = await submitStudentQuizAttempt(session, courseId, body.attemptId, body.answers);
     return ok(result);
   } catch (err) {
     return handleApiError(err);

@@ -9,10 +9,10 @@ import { startStudentQuizAttempt } from '@/services/quiz.service';
 import { ok, handleApiError } from '@/lib/api-response';
 
 /** POST /api/courses/[courseId]/quiz/start | Enrolled Student (progress >= requiredCompletionPct) | 200, 403 */
-export async function POST(_request: Request, { params }: { params: { courseId: string } }) {
+export async function POST(_request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   try {
-    const session = await requireUser();
-    const data = await startStudentQuizAttempt(session, params.courseId);
+    const [session, { courseId }] = await Promise.all([requireUser(), params]);
+    const data = await startStudentQuizAttempt(session, courseId);
     return ok(data);
   } catch (err) {
     return handleApiError(err);

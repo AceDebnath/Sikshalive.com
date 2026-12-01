@@ -11,11 +11,12 @@ import { DeliveryModeBadge } from '@/components/shared/DeliveryModeBadge';
 import { EnrollButton } from '@/components/student/EnrollButton';
 import { formatInr, formatIstDateTime } from '@/lib/format';
 
-export default async function CourseOverviewPage({ params }: { params: { slug: string } }) {
+export default async function CourseOverviewPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const session = await getSessionUser();
   let course;
   try {
-    course = await getCourseBySlug(params.slug, session);
+    course = await getCourseBySlug(slug, session);
   } catch {
     notFound();
   }
